@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#087a43">
+<title>Gestión de tarjetas | Cooperativa JEP</title>
+<style>
+:root{
+  --navy:#075b35; --blue:#087a43; --blue2:#159653; --gold:#f2bd32;
+  --ink:#193b2b; --muted:#64786d; --line:#dce8df; --bg:#f3f7f4;
+  --green:#087a43; --green-bg:#e5f5ec; --sent:#087a43; --sent-bg:#e5f5ec;
+  --white:#fff; --shadow:0 8px 28px rgba(20,75,45,.09);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--ink)}
+button,input{font:inherit}
+.topbar{background:linear-gradient(115deg,var(--navy),var(--blue));color:white;padding:22px max(20px,calc((100% - 1440px)/2));border-bottom:4px solid var(--gold)}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:54px;height:54px;border-radius:14px;background:white;color:var(--blue);display:grid;place-items:center;font-weight:900;font-size:22px;letter-spacing:-1px;box-shadow:0 3px 12px #001d3b55}
+.brand h1{font-size:20px;margin:0 0 4px;font-weight:750}
+.brand p{margin:0;color:#e1f4e8;font-size:13px}
+.wrap{max-width:1440px;margin:26px auto;padding:0 22px 40px}
+.intro{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:20px}
+.intro h2{font-size:25px;margin:0 0 6px;color:var(--navy)}
+.intro p{margin:0;color:var(--muted);font-size:14px}
+.pill{font-size:12px;color:#075b35;background:#e5f5ec;border-radius:99px;padding:8px 12px;font-weight:700;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.stat{background:white;border:1px solid var(--line);border-radius:15px;padding:17px 18px;box-shadow:var(--shadow)}
+.stat .label{font-size:12px;color:var(--muted);font-weight:650}
+.stat .number{font-size:27px;font-weight:800;margin-top:7px;color:var(--navy);font-variant-numeric:tabular-nums}
+.stat.sent .number{color:var(--sent)}.stat.delivered .number{color:var(--green)}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.upload-area{padding:19px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.upload-copy{display:flex;align-items:center;gap:12px}
+.upload-icon{width:42px;height:42px;border-radius:12px;background:#e5f5ec;color:var(--green);display:grid;place-items:center;font-size:21px}
+.upload-copy strong{display:block;font-size:14px}.upload-copy small{display:block;color:var(--muted);margin-top:4px;font-size:12px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+.btn{border:0;border-radius:9px;padding:10px 14px;font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:.15s}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:var(--blue);color:white}.btn-primary:hover{background:#06447e}
+.btn-outline{background:white;border:1px solid #c9ddcf;color:var(--navy)}.btn-outline:hover{background:#f4f8fc}
+.btn-wa{background:#168b51;color:white;padding:8px 11px}.btn-wa:hover{background:#107443}
+.toolbar{padding:15px 20px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.search{position:relative;flex:1;min-width:220px;max-width:440px}
+.search input{width:100%;padding:11px 13px 11px 38px;border:1px solid #d4dee8;border-radius:9px;outline:none;color:var(--ink);background:white}
+.search input:focus{border-color:var(--green);box-shadow:0 0 0 3px #087a431a}
+.search span{position:absolute;left:12px;top:9px;color:#7890a6;font-size:17px}
+.filters{display:flex;gap:7px;flex-wrap:wrap}
+.filter{border:1px solid #d0dfd4;background:white;color:#53697d;padding:8px 12px;border-radius:99px;font-size:12px;font-weight:700;cursor:pointer}
+.filter.active{background:#e5f5ec;border-color:#b9dec7;color:var(--green)}
+.tabs{display:flex;gap:8px;margin:0 0 16px;border-bottom:1px solid var(--line)}
+.tab-btn{appearance:none;border:1px solid var(--line);border-bottom:0;background:#edf4ef;color:#526b5b;padding:12px 18px;border-radius:11px 11px 0 0;font-weight:750;font-size:13px;cursor:pointer}
+.tab-btn.active{background:var(--green);border-color:var(--green);color:#fff}
+.tab-btn:focus-visible{outline:3px solid #15965355;outline-offset:2px}
+.table-wrap{overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:1020px}
+thead{background:#f1f7f2}
+th{text-align:left;padding:13px 14px;font-size:11px;letter-spacing:.045em;text-transform:uppercase;color:#64788b;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:13px 14px;border-bottom:1px solid #edf1f5;font-size:13px;vertical-align:middle}
+tbody tr:hover{background:#f8fcf9}
+.name{font-weight:750;color:#075b35}.sub{font-size:11px;color:#8493a1;margin-top:4px}
+.cedula,.phone{font-variant-numeric:tabular-nums;white-space:nowrap}
+.status{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:99px;font-size:11px;font-weight:750;white-space:nowrap;background:#f0f3f6;color:#526476}
+.status.pending{background:#f0f3f6;color:#526476}
+.status.sent{background:var(--sent-bg);color:var(--sent)}
+.status.delivered{background:var(--green-bg);color:var(--green)}
+.checkcell{white-space:nowrap}
+.checkline{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#52677b;cursor:pointer}
+.checkline input{width:16px;height:16px;accent-color:var(--green);cursor:pointer}
+.checkline.delivery input{accent-color:var(--green)}
+.empty{padding:45px 20px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--ink);margin-bottom:7px}
+.footerline{display:flex;justify-content:space-between;gap:12px;padding:13px 20px;color:var(--muted);font-size:12px;flex-wrap:wrap}
+.notice{margin:16px 0 0;padding:13px 15px;background:#fff8e7;border:1px solid #f3dfaa;border-radius:11px;color:#75581b;font-size:12px;line-height:1.55}
+.notice strong{color:#65480c}
+.toast{position:fixed;right:20px;bottom:20px;background:#075b35;color:white;padding:12px 16px;border-radius:10px;box-shadow:var(--shadow);font-size:13px;z-index:20;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;max-width:min(420px,calc(100vw - 40px))}
+.toast.show{opacity:1;transform:translateY(0)}
+.file-input{display:none}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+.tabs{position:sticky;top:0;z-index:10;background:var(--bg);padding-top:6px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.btn-wa{width:42px;height:42px;border-radius:12px;background:#168b51;color:#fff;display:inline-grid;place-items:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.btn-wa:hover{background:#107443}
+.btn-wa svg{width:24px;height:24px;fill:currentColor}
+.btn-wa.disabled{background:#cbd8cf;pointer-events:none}
+.intro-actions{display:flex;align-items:center;gap:10px}
+.btn-danger{background:#fff;border:1.5px solid #c0392b;color:#b3261e}.btn-danger:hover{background:#fdecea}
+.link-btn{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:12px;cursor:pointer;padding:6px}
+.more{display:flex;margin:12px auto}
+.modal{position:fixed;inset:0;background:#0a2a1b99;display:grid;place-items:center;padding:16px;z-index:50}
+.modal-box{background:#fff;border-radius:16px;padding:20px;width:min(380px,100%);box-shadow:var(--shadow)}
+.modal-box h3{margin:0 0 8px;color:var(--navy)}
+.modal-box p{margin:0 0 12px;font-size:13px;color:var(--muted);line-height:1.5}
+.modal-box input{width:100%;padding:12px;border:1px solid #d4dee8;border-radius:9px;font-size:16px}
+.modal-err{color:#b3261e;font-size:12px;min-height:18px;margin:6px 0}
+.modal-box .actions{justify-content:flex-end}
+@media(max-width:700px){
+ .wrap{padding:0 10px calc(24px + env(safe-area-inset-bottom));margin:12px auto}
+ .topbar{padding:14px}.logo{width:44px;height:44px;font-size:19px}.brand h1{font-size:16px}.brand p{font-size:11px}
+ .intro{margin-bottom:10px;flex-direction:column;align-items:stretch;gap:10px}.intro-actions .btn{width:100%;min-height:44px}.intro h2{font-size:19px}.intro p{font-size:12px}.pill{display:none}
+ .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:0;margin:0 -10px 8px;padding:6px 10px 8px}
+ .tab-btn{border:1px solid var(--line);border-radius:10px;min-height:46px;padding:8px 6px;font-size:12px}
+ .stats{grid-template-columns:repeat(4,1fr);gap:6px}
+ .stat{padding:9px 4px;border-radius:11px;text-align:center}.stat .label{font-size:8.5px;line-height:1.25}.stat .number{font-size:19px;margin-top:4px}
+ .toolbar{padding:10px;gap:8px}.search{max-width:none;width:100%;min-width:0}.search input{min-height:46px;font-size:16px}.search span{top:11px}
+ .filters{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.filter{min-height:40px;font-size:11px;padding:6px 4px}
+ .table-wrap{overflow:visible}
+ table{display:block;min-width:0}thead{display:none}
+ tbody{display:grid;gap:10px;padding:10px}
+ tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+ tbody tr:hover{background:var(--line)}
+ td{display:block;background:#fff;border:0;padding:10px 12px;font-size:13px;overflow-wrap:anywhere}
+ td[data-label]::before{content:attr(data-label);display:block;margin-bottom:3px;color:var(--muted);font-size:9px;font-weight:750;letter-spacing:.04em;text-transform:uppercase}
+ td:first-child{grid-column:1/-1;background:#f3f9f5}
+ td:first-child::before{display:none}
+ td:nth-child(4){grid-column:1/-1}
+ .name{font-size:15px}
+ .checkline{min-height:42px;font-size:13px}.checkline input{width:24px;height:24px}
+ .btn-wa{width:100%;height:46px}.btn-wa svg{width:26px;height:26px}
+ td .btn{width:100%;min-height:42px}
+ .empty{padding:28px 12px}
+ .footerline{padding:10px 12px;font-size:11px;align-items:center}
+ .toast{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:none}
+}
+@media(hover:none){.btn,.filter{touch-action:manipulation}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">JEP</div>
+    <div><h1>Cooperativa JEP</h1><p>Herramienta de gestión · Agencia Loja I (Centro)</p></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <div><h2>Control de entrega de tarjetas</h2><p>Consulta socios, gestiona notificaciones y registra entregas.</p></div>
+    <div class="intro-actions"><span class="pill">GESTIÓN INTERNA</span><button type="button" class="btn btn-danger" id="resetBtn">↻ Reiniciar base</button></div>
+  </section>
+
+  <nav class="tabs" aria-label="Secciones de gestión">
+    <button type="button" class="tab-btn active" data-tab="pendientes" aria-selected="true">Listado TC Pendientes</button>
+    <button type="button" class="tab-btn" data-tab="gestiones" aria-selected="false">Gestiones</button>
+  </nav>
+
+  <section class="stats" aria-label="Resumen de socios">
+    <div class="stat"><div class="label">TOTAL SOCIOS</div><div class="number" id="totalCount">0</div></div>
+    <div class="stat"><div class="label">PENDIENTES</div><div class="number" id="pendingCount">0</div></div>
+    <div class="stat sent"><div class="label">WHATSAPP ENVIADO</div><div class="number" id="sentCount">0</div></div>
+    <div class="stat delivered"><div class="label">TARJETAS ENTREGADAS</div><div class="number" id="deliveredCount">0</div></div>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <div class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Buscar socio, identificación o teléfono..." autocomplete="off"></div>
+      <div class="filters" id="filters" aria-label="Filtrar socios" hidden>
+        <button type="button" class="filter active" data-filter="Todos">Todos</button>
+        <button type="button" class="filter" data-filter="WhatsApp Enviado">Enviados</button>
+        <button type="button" class="filter" data-filter="Entregado">Entregados</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead id="clientHead"></thead>
+        <tbody id="clientTable"></tbody>
+      </table>
+    </div>
+    <button type="button" class="btn btn-outline more" id="moreBtn" hidden></button>
+    <div class="footerline"><span id="showingCount">0 registros</span></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal" id="modal" hidden>
+  <form class="modal-box" id="resetForm" autocomplete="off">
+    <h3>Reiniciar base</h3>
+    <p>Todos los socios marcados como enviados o entregados volverán a Pendientes. Ingresa la contraseña para continuar.</p>
+    <input type="password" id="resetPass" placeholder="Contraseña" autocapitalize="off" autocomplete="off" spellcheck="false">
+    <div class="modal-err" id="resetErr" role="alert"></div>
+    <div class="actions">
+      <button type="button" class="btn btn-outline" id="resetCancel">Cancelar</button>
+      <button type="submit" class="btn btn-primary">Reiniciar</button>
+    </div>
+  </form>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  /*DATOS_INICIO*/
+  const BASE = [
+    {"n": "ORDOÑEZ HERNANDEZ MARIA ISABEL", "c": "1104202443", "r": "TITULAR", "o": "NUEVA", "t": "0985464330"},
+    {"n": "AUQUILLA GUAMAN ANDRES EDUARDO", "c": "0104506985", "r": "TITULAR", "o": "NUEVA", "t": "0987699765"},
+    {"n": "AGUILAR CAMISAN PAOLA BRIGGETTE", "c": "1104936628", "r": "TITULAR", "o": "NUEVA", "t": "0968463495"},
+    {"n": "ALVARADO AREVALO TONY FELIPE", "c": "1103701536", "r": "ADICIONAL", "o": "NUEVA ADICIONAL", "t": "0987833729"},
+    {"n": "ALVEAR CELI JESSICA NOEMI", "c": "1104294382", "r": "TITULAR", "o": "NUEVA", "t": "0967950767"},
+    {"n": "ANDRADE CASTILLO VERONICA MARIA", "c": "1104431224", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0990973836"},
+    {"n": "ARGUDO ORTEGA CLAUDIA PAULINA", "c": "1105635971", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE CON COSTO", "t": "0984514096"},
+    {"n": "ARMIJOS ARMIJOS DANNY MAURICIO", "c": "1105208969", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0990738005"},
+    {"n": "ARMIJOS ARMIJOS SEGUNDO MANUEL", "c": "1105030173", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0987898742"},
+    {"n": "ARMIJOS MALDONADO VIRGINIA ELIZABETH", "c": "1104686173", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR ROBO", "t": "0981636488"},
+    {"n": "ARMIJOS MONTAÑO KEVIN MARLON", "c": "1104672314", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0939199544"},
+    {"n": "ARMIJOS QUEZADA FRANCISCO BALDEMAR", "c": "1103828404", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0993439282"},
+    {"n": "AVILA QUEZADA OSCAR FABIAN", "c": "1900530989", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0939737659"},
+    {"n": "AZANZA ALBAN CRISTIAN GONZALO", "c": "1104839020", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0988783296"},
+    {"n": "BAZARAN MOROCHO EFREN ALEJANDRO", "c": "1106090275", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR ROBO", "t": "0997796060"},
+    {"n": "BEJARANO ALVARADO INES AMALIA", "c": "1101407292", "r": "TITULAR", "o": "NUEVA", "t": "0990072384"},
+    {"n": "CABRERA CABRERA LUIS GUILLERMO", "c": "1105993982", "r": "TITULAR", "o": "NUEVA", "t": "0968048669"},
+    {"n": "CABRERA CABRERA MIRIAM DEL CARMEN", "c": "1104013329", "r": "TITULAR", "o": "ENTREGA POR RENOVACION X MORA", "t": "0986096343"},
+    {"n": "CABRERA CHALCO JHONATAN JAVIER", "c": "1150931150", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0979895038"},
+    {"n": "CABRERA CHIMBO ZOILA ESPERANZA", "c": "1103506794", "r": "TITULAR", "o": "NUEVA", "t": "0993872555"},
+    {"n": "CABRERA DELEG DIANA ALEXANDRA", "c": "1104170533", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0979416680"},
+    {"n": "CABRERA GONZALEZ CARLOS DAVID", "c": "1104744055", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0982657048"},
+    {"n": "CAJAMARCA VIÑAN CESAR ELIAS", "c": "1104900756", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0998616401"},
+    {"n": "CALVA RIOFRIO EDWIN ROBERTO", "c": "1900520527", "r": "TITULAR", "o": "EMISION PLASTICO TC ENVIADO A DESTRUCCION", "t": "0993117680"},
+    {"n": "CAMACHO TENE DANIELA CAROLINA", "c": "1950040285", "r": "TITULAR", "o": "NUEVA", "t": "0991185205"},
+    {"n": "CANGO SANCHEZ JOHANNA LORENA", "c": "1105582017", "r": "TITULAR", "o": "NUEVA", "t": "0997317603"},
+    {"n": "CAÑAR CABRERA JOSE FERNANDO", "c": "1105091191", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0991134971"},
+    {"n": "CARPIO ZAPATA DANNY MARIA", "c": "1103736771", "r": "TITULAR", "o": "NUEVA", "t": "0980452511"},
+    {"n": "CARRILLO CARRILLO PATRICIA SORAYA", "c": "1103358592", "r": "TITULAR", "o": "NUEVA", "t": "0994624531"},
+    {"n": "CARRION ESPINOSA CAMILO EDUARDO", "c": "1103975726", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0978725137"},
+    {"n": "CARRION GONSALEZ MARGIORY ELIZABETH", "c": "1150421343", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE CON COSTO", "t": "0989892973"},
+    {"n": "CARTUCHE GONZALEZ WILSON GEOVANNY", "c": "1104115348", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0968844754"},
+    {"n": "CARTUCHE RUALES ERIK GONZALO", "c": "1104349095", "r": "TITULAR", "o": "ENTREGA POR RENOVACION OP", "t": "0998212723"},
+    {"n": "CASTILLO ARMIJOS LUBI MARGOTH", "c": "1103409635", "r": "TITULAR", "o": "ENTREGA POR RENOVACION OP", "t": "0982581162"},
+    {"n": "CASTILLO CASTILLO HUGO FERNANDO", "c": "1105103475", "r": "TITULAR", "o": "ENTREGA POR RENOVACION OP", "t": "0990648286"},
+    {"n": "CASTILLO GRANDA JOSE DANIEL", "c": "1105183485", "r": "TITULAR", "o": "ENTREGA POR RENOVACION OP", "t": "0939125698"},
+    {"n": "CASTILLO LEON EDUARDO LUIS", "c": "1104461866", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE CON COSTO", "t": "0988752610"},
+    {"n": "CASTILLO QUEZADA MARIA RENE", "c": "1101065322", "r": "TITULAR", "o": "ENTREGA POR RENOVACION OP", "t": "0982877994"},
+    {"n": "CASTRO LOJANO SANDRA VERONICA", "c": "1900684760", "r": "TITULAR", "o": "ENTREGA POR RENOVACION OP", "t": "0989001134"},
+    {"n": "CASTRO ORDOÑEZ HUGO HERNAN", "c": "1100630043", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0997945213"},
+    {"n": "CEDILLO BALCAZAR JACKSON VALENTIN", "c": "1104476393", "r": "TITULAR", "o": "ENTREGA POR RENOVACION OP", "t": "0959988344"},
+    {"n": "CELI CORREA CARLOTA LUZMILA", "c": "1100767050", "r": "TITULAR", "o": "NUEVA", "t": "0996969636"},
+    {"n": "CELI CORREA ITSMENIA YALILE", "c": "1104145006", "r": "TITULAR", "o": "ENTREGA POR RENOVACION OP", "t": "0939463656"},
+    {"n": "CEVALLOS LUDEÑA MARIA BELEN", "c": "1104597149", "r": "TITULAR", "o": "ENTREGA POR RENOVACION OP", "t": "0969146740"},
+    {"n": "CHALACO TANDAZO TITO JOSE", "c": "1105831315", "r": "TITULAR", "o": "ENTREGA POR RENOVACION OP", "t": "0999524681"},
+    {"n": "CHALAN QUIZHPE LUIS GABRIEL", "c": "1104601222", "r": "TITULAR", "o": "ENTREGA POR RENOVACION OP", "t": "0967755666"},
+    {"n": "CHAMBA AGILA JESSICA ALEXANDRA", "c": "1104662133", "r": "TITULAR", "o": "NUEVA", "t": "0939457222"},
+    {"n": "CHAMBA ZHUMI LUIS MIGUEL", "c": "1900516970", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE CON COSTO", "t": "0986545361"},
+    {"n": "CHAVEZ MANZANILLA NESTOR ALCIVAR", "c": "1102614888", "r": "TITULAR", "o": "NUEVA", "t": "0994896523"},
+    {"n": "CHAVEZ QUINCHE STALIN RODRIGO", "c": "1103363329", "r": "TITULAR", "o": "ENTREGA POR RENOVACION OP", "t": "0992797349"},
+    {"n": "CHEVEZ PESANTEZ LUIS ALBERTO", "c": "1900598606", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0967622187"},
+    {"n": "CHINININ COSTA JACKNER LEONARDO", "c": "1106027376", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0981034324"},
+    {"n": "CHIRIBOGA IÑIGUEZ LIZBETH ANALI", "c": "1105662314", "r": "TITULAR", "o": "NUEVA", "t": "0986546919"},
+    {"n": "CHOCHO ORELLANA KEVIN ANDRES", "c": "1150668653", "r": "TITULAR", "o": "NUEVA", "t": "0998840191"},
+    {"n": "CONDE AGUIRRE ANGEL LEONARDO", "c": "1103360556", "r": "TITULAR", "o": "EMISION PLASTICO TC ENVIADO A DESTRUCCION", "t": "0994822920"},
+    {"n": "CONDOLO POMA ANGEL ROSALINO", "c": "1103960355", "r": "TITULAR", "o": "NUEVA", "t": "0984764574"},
+    {"n": "CONDOY DIAS ANGEL BOLIVAR", "c": "1103215362", "r": "ADICIONAL", "o": "NUEVA ADICIONAL", "t": "0939485594"},
+    {"n": "CORONEL BRAVO LAURA MARIA", "c": "1103523336", "r": "TITULAR", "o": "NUEVA", "t": "0982469384"},
+    {"n": "CUENCA MACAS LUCIO ALFONSO", "c": "1104939697", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0982465701"},
+    {"n": "ENCALADA BENAVIDES JUAN DIEGO", "c": "1105564379", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR ROBO", "t": "0991407468"},
+    {"n": "ENCALADA ORTEGA CINDY JANETH", "c": "1104612427", "r": "TITULAR", "o": "EMISION PLASTICO TC ENVIADO A DESTRUCCION", "t": "0992870038"},
+    {"n": "ESCALERAS HIDALGO MAXIMO ULISES", "c": "1150554093", "r": "TITULAR", "o": "NUEVA", "t": "0997570610"},
+    {"n": "ESPINOSA ESPINOSA MARIA GABRIELA", "c": "1105154817", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE CON COSTO", "t": "0980251104"},
+    {"n": "FLORES CASTILLO OLGA MAGDALENA", "c": "1104607112", "r": "TITULAR", "o": "NUEVA", "t": "0963049929"},
+    {"n": "FLORES CONTENTO KARLA DENISEE", "c": "1150035739", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE SIN COSTO", "t": "0984917746"},
+    {"n": "GANAZHAPA GUAMAN JUAN JOSE", "c": "1103028922", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0960520970"},
+    {"n": "GAONA JIMENEZ EVELIN NAYELLY", "c": "1150555470", "r": "TITULAR", "o": "NUEVA", "t": "0985529376"},
+    {"n": "GIRON CHAMBA MARIELA TALIA", "c": "1105275505", "r": "TITULAR", "o": "NUEVA", "t": "0982625243"},
+    {"n": "GOMEZ SILVA ROMMEL EDUARDO", "c": "1900582162", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0994359951"},
+    {"n": "GONZALEZ CASTRO XIMENA ALEXANDRA", "c": "1103226963", "r": "TITULAR", "o": "CAMBIO TIPO TARJETA", "t": "0983142499"},
+    {"n": "GORDILLO LLIVIGAÑAY HUGO FERNANDO", "c": "1102913645", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE CON COSTO", "t": "0994106523"},
+    {"n": "GRANDA GONZALEZ MARITZA MAGALI", "c": "1103699771", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0983005172"},
+    {"n": "GUAMAN BURI MARLENE ELIZABETH", "c": "1104228687", "r": "TITULAR", "o": "NUEVA", "t": "0980080064"},
+    {"n": "GUAMAN CHAMBA LUIS FERNANDO", "c": "1106066788", "r": "TITULAR", "o": "NUEVA", "t": "0991203855"},
+    {"n": "GUAMAN CUENCA DIANA DEL PILAR", "c": "1103205132", "r": "TITULAR", "o": "NUEVA", "t": "0992589848"},
+    {"n": "GUAMAN RIOFRIO CHRISTIAN FABIAN", "c": "1104391048", "r": "TITULAR", "o": "NUEVA", "t": "0962926528"},
+    {"n": "GUAMAN SIGCHO ALEXANDRA GRACIELA", "c": "1105005068", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0990696029"},
+    {"n": "GUARNIZO ROSILLO JOSE FERNANDO", "c": "1150135810", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0997463613"},
+    {"n": "GUZMAN ALBERCA XIMENA ELIZABETH", "c": "1105024929", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0993013840"},
+    {"n": "HERRERA SAMANIEGO RENE GUSTAVO", "c": "1104956360", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0996332476"},
+    {"n": "IÑIGUEZ IÑIGUEZ BYRON SEBASTIAN", "c": "1104784473", "r": "TITULAR", "o": "NUEVA", "t": "0999779943"},
+    {"n": "JARAMILLO AVILA MANUEL FRANCISCO", "c": "1104242076", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0981537906"},
+    {"n": "JARAMILLO BARBA KARINA SOLEDAD", "c": "1104652225", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR ROBO", "t": "0981052749"},
+    {"n": "JARAMILLO LOJAN JOSE REMIGIO", "c": "1104444300", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR ROBO", "t": "0989573416"},
+    {"n": "JIMENEZ JIMENEZ KLEVER ANTONIO", "c": "1105270506", "r": "TITULAR", "o": "NUEVA", "t": "0985565345"},
+    {"n": "JIMENEZ SISALIMA NAYDELINE SALOME", "c": "1900868512", "r": "TITULAR", "o": "NUEVA", "t": "0994091834"},
+    {"n": "JUMBO TANDAZO GABRIELA DEL CISNE", "c": "1104658677", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE CON COSTO", "t": "0960630574"},
+    {"n": "LALANGUI SARAGURO DANNY GUSTAVO", "c": "1104009673", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR ROBO", "t": "0993931378"},
+    {"n": "LAPO CHUQUIMARCA MYRIAM DEL CISNE", "c": "1104990674", "r": "TITULAR", "o": "NUEVA", "t": "0993092644"},
+    {"n": "LAPO GUAMAN MARY KATHERINE", "c": "1105112070", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0988041441"},
+    {"n": "LEON VILLALTA PAULINA ISABEL", "c": "1104100704", "r": "TITULAR", "o": "ENTREGA POR RENOVACION OP", "t": "0993772445"},
+    {"n": "LIMA SUQUILANDA MERCY ALEXANDRA", "c": "1104543614", "r": "TITULAR", "o": "NUEVA", "t": "0967919882"},
+    {"n": "LOAIZA HERRERA YANINA DEL ROCIO", "c": "1714765052", "r": "TITULAR", "o": "NUEVA", "t": "0959254100"},
+    {"n": "LOARTE SACA LIGIA ROSANA", "c": "1103524276", "r": "TITULAR", "o": "NUEVA", "t": "0997525925"},
+    {"n": "LOJA JIMENEZ JOSE ANGEL", "c": "1104680192", "r": "TITULAR", "o": "NUEVA", "t": "0988350566"},
+    {"n": "LOPEZ GONZALEZ MARITZA PAULINA", "c": "1104994379", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0990379366"},
+    {"n": "LOPEZ JARAMILLO GABRIELA DEL CISNE", "c": "1105944845", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0990379366"},
+    {"n": "LUDEÑA CASTILLO HERNAN SIGEL", "c": "1104011786", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0991092704"},
+    {"n": "LUZON SOTO NIDIA GERARDA", "c": "1102113626", "r": "TITULAR", "o": "NUEVA", "t": "0987300201"},
+    {"n": "MAITA GARRIDO SAMANTHA BEATRIZ", "c": "1105665739", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR ROBO", "t": "0980910304"},
+    {"n": "MALDONADO GUZMAN MARIA ALEJANDRA", "c": "1106042391", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE CON COSTO", "t": "0969603365"},
+    {"n": "MALLA MORA DIEGO ARIEL", "c": "1105668303", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0989109508"},
+    {"n": "MALLA PINEDA LUIS ALCIBAR", "c": "1103229587", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0996889862"},
+    {"n": "MARQUEZ FLORES FREDDY XAVIER", "c": "1103737951", "r": "TITULAR", "o": "NUEVA", "t": "0998879809"},
+    {"n": "MARTINEZ CABRERA JANINA DE LOS ANGELES", "c": "1104162175", "r": "TITULAR", "o": "NUEVA", "t": "0990166703"},
+    {"n": "MARTINEZ GUALAN JOHNNY ERIK", "c": "1105807448", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0979847619"},
+    {"n": "MAZA CHAMBA NIDIA LUCIA", "c": "1103523930", "r": "TITULAR", "o": "ENTREGA POR RENOVACION X MORA", "t": "0993225950"},
+    {"n": "MAZA GUAICHA ASTERIO BENTURA", "c": "0701234965", "r": "TITULAR", "o": "ENTREGA POR RENOVACION OP", "t": "0980159627"},
+    {"n": "MAZA POMA JOHN PATRICIO", "c": "1106080706", "r": "TITULAR", "o": "NUEVA", "t": "0969727622"},
+    {"n": "MEDINA GONZALEZ VALERIA DEL CISNE", "c": "1104288582", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0963102281"},
+    {"n": "MEDINA GUACHIZACA DANIELA CAROLINA", "c": "1150341715", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0980527926"},
+    {"n": "MEDINA MEDINA SARA NARCISA", "c": "1950041499", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE CON COSTO", "t": "0991973266"},
+    {"n": "MEDINA PALACIOS JAIRO HUMBERTO", "c": "1900533835", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR ROBO", "t": "0962202847"},
+    {"n": "MEDINA SEVERINO KATY ELBA", "c": "1104372386", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0993459278"},
+    {"n": "MEJIA BERMEO SEGUNDO AURELIO", "c": "1100288388", "r": "TITULAR", "o": "NUEVA", "t": "0988149986"},
+    {"n": "MENA CHAVEZ MALENA BERNARDINA", "c": "1400847677", "r": "TITULAR", "o": "NUEVA", "t": "0982759641"},
+    {"n": "MERIZALDE VERA HEIDY ANABEL", "c": "1400709299", "r": "TITULAR", "o": "NUEVA", "t": "0960914815"},
+    {"n": "MONTAÑO GONZALEZ JIMMY PAUL", "c": "1900519784", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0997512513"},
+    {"n": "MONTERO SOTOMAYOR SEBASTIAN EDUARDO", "c": "1150250932", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE CON COSTO", "t": "0939189474"},
+    {"n": "MORALES NEIRA RONALD ISRAEL", "c": "1104328156", "r": "ADICIONAL", "o": "NUEVA ADICIONAL", "t": "0994560496"},
+    {"n": "MOROCHO LOZANO DAVID FABRICIO", "c": "1106027921", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0980177677"},
+    {"n": "MOROCHO NORAMBIL CRISTINA VANESSA", "c": "1104665649", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR ROBO", "t": "0981918416"},
+    {"n": "MOROCHO PONCE DANIELA ESTEFANIA", "c": "1105044984", "r": "TITULAR", "o": "NUEVA", "t": "0998743129"},
+    {"n": "MOSQUERA GONZALEZ MARITZA JHOANNA", "c": "1104253651", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0989931838"},
+    {"n": "OJEDA CASTILLO FANNY ANGELITA", "c": "1717767931", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0969578752"},
+    {"n": "ONTANEDA TORRES ALBITA SOLEDAD DEL CISNE", "c": "1101830212", "r": "TITULAR", "o": "NUEVA", "t": "0990179571"},
+    {"n": "ORTEGA ESPINOSA YHELTSINK IVANOV", "c": "1104792138", "r": "TITULAR", "o": "NUEVA", "t": "0967719624"},
+    {"n": "ORTIZ CALVA CRISTIAN JAVIER", "c": "1105030744", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0988845142"},
+    {"n": "ORTIZ GRANDA JORGE LUIS", "c": "1104689128", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0996959323"},
+    {"n": "ORTIZ PALAGUACHI MARIA FERNANDA", "c": "1716992662", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0987217223"},
+    {"n": "PACCHA FERNANDEZ SANTOS", "c": "1101573887", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0993681979"},
+    {"n": "PACCHA VIÑAMAGUA CESAR LEONARDO", "c": "1103672562", "r": "TITULAR", "o": "ENTREGA POR RENOVACION X MORA", "t": "0992352577"},
+    {"n": "PACHECO VALDIVIESO RAISA GUISSELLA", "c": "1150295606", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0981897765"},
+    {"n": "PADILLA ARMIJOS RONALD GUILLERMO", "c": "1105618142", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0959671930"},
+    {"n": "PADILLA ROJAS BARBARA MARISOL", "c": "1150793626", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0999561303"},
+    {"n": "PAÑORA CHIRIBOGA ADELA PAOLA", "c": "1105198319", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0990810250"},
+    {"n": "PARDO JIMENEZ LUIS ENRIQUE", "c": "1105751729", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE CON COSTO", "t": "0991055595"},
+    {"n": "PARRA LALANGUI NAYELY ELIZABETH", "c": "1105838930", "r": "TITULAR", "o": "NUEVA", "t": "0988876028"},
+    {"n": "PATIÑO MEDINA CARMEN LORENA", "c": "1104888936", "r": "TITULAR", "o": "NUEVA", "t": "0959038596"},
+    {"n": "PEREZ QUEZADA VICENTE PAUL", "c": "1105577199", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0960624780"},
+    {"n": "PEREZ SARANGO MARIUXI JOSEFINA", "c": "1104017593", "r": "TITULAR", "o": "NUEVA", "t": "0982418165"},
+    {"n": "PIEDRA ARMIJOS JUAN CARLOS", "c": "1105955601", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0993821522"},
+    {"n": "PIEDRA RIVERA MARIA DEL CISNE", "c": "1105173387", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0994717202"},
+    {"n": "PINEDA ORDOÑEZ JORGE ENRIQUE", "c": "1101495883", "r": "TITULAR", "o": "ENTREGA POR RENOVACION X MORA", "t": "0987614003"},
+    {"n": "PINTA BARRAGAN JHONATAN ALEXANDER", "c": "1105597999", "r": "TITULAR", "o": "NUEVA", "t": "0986269347"},
+    {"n": "PINZON GUARDERAS JOSE JAVIER", "c": "1104180029", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0996504021"},
+    {"n": "PINZON MEDINA DALTON JAVIER", "c": "1103328421", "r": "TITULAR", "o": "ENTREGA POR RENOVACION X MORA", "t": "0987828290"},
+    {"n": "POMA GUAMBAÑA GONZALO JUVENTINO", "c": "1104089204", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0992079361"},
+    {"n": "QUEZADA AGURTO MARTHA YOKASTA", "c": "1150356457", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0981611526"},
+    {"n": "QUEZADA SARAGURO TANIA GABRIELA", "c": "1104874514", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0995112403"},
+    {"n": "QUEZADA TORO PATRICIO ISMAEL", "c": "1105954919", "r": "TITULAR", "o": "NUEVA", "t": "0963300957"},
+    {"n": "QUEZADA YANANGOMEZ JACINTO", "c": "1101974994", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0996538236"},
+    {"n": "RAMIREZ TANDAZO WILLAN STALIN", "c": "1105115230", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0979692617"},
+    {"n": "RAMON IRIARTE YURI BETSABETH", "c": "1103769509", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0968108712"},
+    {"n": "REYES CORDERO ASTRID MADELEYDE", "c": "1105732935", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR ROBO", "t": "0987004637"},
+    {"n": "RIOS RIOFRIO MARIA BELEN", "c": "1105089872", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0988225206"},
+    {"n": "ROA SALAZAR DIOMEDES", "c": "1103723258", "r": "TITULAR", "o": "NUEVA", "t": "0985593223"},
+    {"n": "ROA ZABALA LUIS RODRIGO", "c": "1103774517", "r": "TITULAR", "o": "NUEVA", "t": "0988420135"},
+    {"n": "RODRIGUEZ ABARCA CRUZ ALEXANDRA", "c": "1900402858", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0992072567"},
+    {"n": "RODRIGUEZ ACARO SILVIO HOMERO", "c": "1101256293", "r": "TITULAR", "o": "NUEVA", "t": "0997208727"},
+    {"n": "ROMAN VALDIVIESO CARLOS MIGUEL", "c": "1104412356", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0985019267"},
+    {"n": "ROMERO MONTAÑO MABEL MATILDE", "c": "1104671894", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE CON COSTO", "t": "0995907735"},
+    {"n": "ROSALES VARGAS MAYRA NATALI", "c": "1105671182", "r": "TITULAR", "o": "NUEVA", "t": "0980684504"},
+    {"n": "RUALES GRANDA JESSICA MILENA", "c": "1106046798", "r": "TITULAR", "o": "NUEVA", "t": "0969680508"},
+    {"n": "RUILOVA MATAILO MARIA ELIZABETH", "c": "1150028239", "r": "TITULAR", "o": "NUEVA", "t": "0963921937"},
+    {"n": "RUIZ SILVA DANIXA GUISELLA", "c": "1104403652", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR ROBO", "t": "0978940392"},
+    {"n": "SACA REMACHE SILVIA GABRIELA", "c": "1106079716", "r": "TITULAR", "o": "NUEVA", "t": "0979673496"},
+    {"n": "SALINAS ALVARADO BRYAN ISRAEL", "c": "1150466215", "r": "TITULAR", "o": "NUEVA", "t": "0997268849"},
+    {"n": "SALINAS SAGBAY PEDRO JOSE", "c": "1103650881", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0959776995"},
+    {"n": "SAMANIEGO LUNA TAMARA PAULINA", "c": "1103402341", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0983355233"},
+    {"n": "SANCHEZ ALVAREZ ANDREA NATALY", "c": "1105739427", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0988438931"},
+    {"n": "SANCHEZ CARTUCHE LUCIA FERNANDA", "c": "1105039786", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE CON COSTO", "t": "0980291282"},
+    {"n": "SANCHEZ MEDINA MICHAEL GONZALO", "c": "1104816408", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE CON COSTO", "t": "0986801433"},
+    {"n": "SARANGO CHASI HECTOR VINICIO", "c": "1103426258", "r": "TITULAR", "o": "ENTREGA POR RENOVACION X MORA", "t": "0981891840"},
+    {"n": "SARANGO SIGCHO ELVIS FABRICIO", "c": "1150422580", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR ROBO", "t": "0998115459"},
+    {"n": "SARMIENTO NORIEGA BRYAN ENRIQUE", "c": "1104220114", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0959040212"},
+    {"n": "SARMIENTO ORDOÑEZ KATHERINE SALOME", "c": "1150038337", "r": "TITULAR", "o": "NUEVA", "t": "0959263296"},
+    {"n": "SERRANO SUAREZ BISMAR ISRAEL", "c": "1104187883", "r": "TITULAR", "o": "NUEVA", "t": "0990207641"},
+    {"n": "SOLORZANO JIMENEZ ROSA ELIZABETH", "c": "1150482964", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0985215545"},
+    {"n": "SOLORZANO SALINAS DAVID CLOTARIO", "c": "1104924467", "r": "TITULAR", "o": "NUEVA", "t": "0985649585"},
+    {"n": "SOTO GUALAN EDWIN FRANCISCO", "c": "1150994653", "r": "TITULAR", "o": "NUEVA", "t": "0988721653"},
+    {"n": "SOTO PUCHAICELA TELMO RICARDO", "c": "1104518947", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0992365327"},
+    {"n": "SUCUNUTA RIOFRIO JOSSELYN VIVIANA", "c": "1105881179", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0997300066"},
+    {"n": "TANDAZO CHICAIZA JEAN CARLOS", "c": "1104757412", "r": "TITULAR", "o": "NUEVA", "t": "0959931377"},
+    {"n": "TAPIA PINEDA OSCAR ROLANDO", "c": "1104563224", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0991245536"},
+    {"n": "TAPIA PINEDA OSCAR ROLANDO", "c": "1104563224", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0991245536"},
+    {"n": "TENEMEA MOROCHO JOSE RAMIRO", "c": "0703878595", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0997653840"},
+    {"n": "TOLEDO PADILLA JOE ADRIAN", "c": "1150718060", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0986263201"},
+    {"n": "TOMALA GONZALEZ JENNIFER DEL CARMEN", "c": "0603951815", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0995871807"},
+    {"n": "TORRES ABAD WALTER ENRIQUE", "c": "1105702946", "r": "TITULAR", "o": "NUEVA", "t": "0959857158"},
+    {"n": "TORRES GONZALEZ DOLORES VICENTA", "c": "1105321234", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE SIN COSTO", "t": "0993750018"},
+    {"n": "UCHUARI ABRIGO ALEX FERNANDO", "c": "1105680993", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE SIN COSTO", "t": "0997965597"},
+    {"n": "UCHUARI MALLA JOSE EMILIANO", "c": "1105764805", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0997741282"},
+    {"n": "ULLAURI GONZALEZ CARMEN ALEJANDRA", "c": "1103457592", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0994792263"},
+    {"n": "ULLOA ULLOA JOSE BENIGNO", "c": "1103575179", "r": "TITULAR", "o": "ENTREGA POR RENOVACION X MORA", "t": "0993306568"},
+    {"n": "UYAGUARI IZA RONNEY ANTONY", "c": "1104895832", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0995947761"},
+    {"n": "VALVERDE CABRERA ALEX FERNANDO", "c": "1106071606", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0981865261"},
+    {"n": "VASQUEZ VALAREZO MARIA DEL CISNE", "c": "1104696685", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0984506183"},
+    {"n": "VEGA SARANGO CORNELIO", "c": "1101671590", "r": "TITULAR", "o": "ENTREGA POR RENOVACION X MORA", "t": "0985097536"},
+    {"n": "VEGA SARANGO CORNELIO", "c": "1101671590", "r": "ADICIONAL", "o": "ENTREGA POR RENOVACION X MORA", "t": "0985097536"},
+    {"n": "VELASQUEZ SARANGO EDWIN PATRICIO", "c": "1103894448", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR ROBO", "t": "0980474005"},
+    {"n": "VELEZ LEON PAULO EMANUEL", "c": "0103547337", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0962370570"},
+    {"n": "VILLAVICENCIO ESPINOZA ALEXA MARIBEL", "c": "1105338253", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0959607648"},
+    {"n": "VILLAVICENCIO LUCY MARIANELA", "c": "1102732490", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE SIN COSTO", "t": "0997730372"},
+    {"n": "VIÑAN ROJAS JAMIL FERNANDO", "c": "1103804702", "r": "TITULAR", "o": "NUEVA", "t": "0995661338"},
+    {"n": "VIVANCO JARAMILLO FREDDY MANUEL", "c": "1104849714", "r": "TITULAR", "o": "REPOSICION PLASTICO POR FRAUDE SIN COSTO", "t": "0984559515"},
+    {"n": "VIVANCO RIOFRIO MAX LENIN", "c": "1102975081", "r": "TITULAR", "o": "ENTREGA POR RENOVACION", "t": "0982383536"},
+    {"n": "YAGUACHI QUICHIMBO NATIVO DE JESUS", "c": "0701168023", "r": "TITULAR", "o": "BLOQUEO Y REPOSICION POR EXTRAVIO", "t": "0967448925"}
+  ];
+  /*DATOS_FIN*/
+  const PASSWORD = "miau", GKEY = "jep_gestiones_v2", PAGE = 100;
+  const UA = navigator.userAgent;
+  const IS_ANDROID = /Android/i.test(UA);
+  const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const state = { tab:"pendientes", filter:"Todos", limit:PAGE, gestiones:{} };
+  const WA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
+  let toastTimer, searchTimer;
+
+  function notify(m){
+    const el=$("toast"); el.textContent=m; el.classList.add("show");
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),3000);
+  }
+  const norm = v => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase().replace(/\s+/g," ");
+  const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  function fmtDate(iso){
+    const d=new Date(iso); if(isNaN(d)) return "";
+    return d.toLocaleString("es-EC",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+  }
+
+  // Socios de la base (la clave identifica al socio aunque cambie el orden)
+  const seen = {};
+  const SOCIOS = BASE.map(b=>{
+    const s={nombre:b.n||"",cedula:b.c||"",relacion:b.r||"",origen:b.o||"",telefono:b.t||""};
+    const k=[s.cedula,s.nombre,s.telefono].map(norm).join("|");
+    seen[k]=(seen[k]||0)+1;
+    s.key=k+"#"+seen[k];
+    s.hay=norm([s.nombre,s.cedula,s.telefono,s.relacion,s.origen].join(" "));
+    return s;
+  });
+  const byKey = new Map(SOCIOS.map(s=>[s.key,s]));
+
+  function loadG(){
+    try{ const d=JSON.parse(localStorage.getItem(GKEY)||"{}"); return d && typeof d==="object" && !Array.isArray(d) ? d : {}; }
+    catch{ return {}; }
+  }
+  function saveG(){
+    try{ localStorage.setItem(GKEY,JSON.stringify(state.gestiones)); }
+    catch{ notify("No se pudo guardar en este navegador."); }
+  }
+  const statusOf = r => r.delivered ? "Entregado" : r.sent ? "WhatsApp Enviado" : "Pendiente";
+
+  function phoneForWhatsApp(raw){
+    let p=String(raw ?? "").trim().replace(/[^\d+]/g,"").replace(/\+/g,"");
+    if(p.startsWith("00")) p=p.slice(2);
+    if(p.startsWith("593")) return p;
+    if(p.startsWith("0") && p.length===10) return "593"+p.slice(1);
+    if(p.length===9) return "593"+p;
+    return "";
+  }
+  function buildMessage(name){
+    const safeName=name || "estimado/a socio/a";
+    return `Buen día, estimado/a ${safeName}.\n\nReciba un cordial saludo de Cooperativa JEP.\n\nLe informamos que su TARJETA DE CRÉDITO se encuentra disponible para su retiro en nuestra Agencia Loja I (Centro).\n\nPara realizar la entrega, por favor, acérquese directamente al Módulo 4 de Servicio al Cliente, presentando su cédula de identidad. No es necesario obtener un turno previo.\n\nSerá un gusto atenderle.\n\nCooperativa JEP`;
+  }
+  // Abre WhatsApp Business: Android (paquete w4b), iPhone (esquema Business), computador (WhatsApp Web).
+  function waLinks(s){
+    const n=phoneForWhatsApp(s.telefono); if(!n) return null;
+    const t=encodeURIComponent(buildMessage(s.nombre));
+    const web=`https://wa.me/${n}?text=${t}`;
+    const app=IS_ANDROID
+      ? `intent://send/?phone=${n}&text=${t}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=${encodeURIComponent(web)};end`
+      : IS_IOS ? `whatsapp-business://send?phone=${n}&text=${t}` : web;
+    return {web,app};
+  }
+
+  function row(r,isG){
+    const status=statusOf(r), key=esc(r.key);
+    const cls=status==="Entregado"?"delivered":status==="WhatsApp Enviado"?"sent":"pending";
+    const sub=isG && r.sentAt ? `<div class="sub">Enviado: ${esc(fmtDate(r.sentAt))}</div>` : "";
+    const head=`<td data-label="Socio"><div class="name">${esc(r.nombre||"Sin nombre")}</div>${sub}</td>
+      <td class="num" data-label="Identificación">${esc(r.cedula||"—")}</td>
+      <td data-label="Relación">${esc(r.relacion||"—")}</td>
+      <td data-label="Origen">${esc(r.origen||"—")}</td>
+      <td class="num" data-label="Teléfono">${esc(r.telefono||"—")}</td>
+      <td data-label="Estado"><span class="status ${cls}">${status}</span></td>`;
+    if(isG){
+      return `<tr>${head}
+        <td class="checkcell" data-label="Tarjeta entregada"><label class="checkline delivery"><input type="checkbox" data-action="delivered" data-key="${key}" ${r.delivered?"checked":""}> Entregado</label></td>
+        <td data-label="Acción">${r.delivered?"—":`<button class="btn btn-outline" type="button" data-action="unsend" data-key="${key}">↩ Devolver</button>`}</td></tr>`;
+    }
+    const ok=!!phoneForWhatsApp(r.telefono);
+    const wa=ok
+      ? `<a class="btn-wa" href="#" data-action="whatsapp" data-key="${key}" aria-label="Enviar mensaje por WhatsApp Business a ${esc(r.nombre)}" title="Enviar por WhatsApp Business">${WA_SVG}</a>`
+      : `<span class="btn-wa disabled" title="Teléfono no válido para WhatsApp">${WA_SVG}</span>`;
+    return `<tr>${head}
+      <td data-label="Acción">${wa}</td>
+      <td class="checkcell" data-label="WhatsApp enviado"><label class="checkline"><input type="checkbox" data-action="sent" data-key="${key}"> Enviado</label></td></tr>`;
+  }
+
+  function render(){
+    const withBase = g => { const b=byKey.get(g.key); return b ? {...g,nombre:b.nombre,cedula:b.cedula,relacion:b.relacion,origen:b.origen,telefono:b.telefono,hay:b.hay} : g; };
+    const gest=Object.values(state.gestiones).filter(g=>g && (g.sent||g.delivered)).map(withBase);
+    const pend=SOCIOS.filter(s=>!state.gestiones[s.key]);
+    const nDel=gest.filter(g=>g.delivered).length;
+    $("totalCount").textContent=SOCIOS.length;
+    $("pendingCount").textContent=pend.length;
+    $("sentCount").textContent=gest.length-nDel;
+    $("deliveredCount").textContent=nDel;
+
+    const isG=state.tab==="gestiones";
+    document.querySelectorAll(".tab-btn").forEach(b=>{
+      const a=b.dataset.tab===state.tab; b.classList.toggle("active",a); b.setAttribute("aria-selected",String(a));
+    });
+    document.querySelectorAll(".filter").forEach(b=>b.classList.toggle("active",b.dataset.filter===state.filter));
+    $("filters").hidden=!isG;
+    $("clientHead").innerHTML=isG
+      ? "<tr><th>Socio</th><th>Identificación</th><th>Relación</th><th>Origen</th><th>Teléfono</th><th>Estado</th><th>Tarjeta entregada</th><th>Acción</th></tr>"
+      : "<tr><th>Socio</th><th>Identificación</th><th>Relación</th><th>Origen</th><th>Teléfono</th><th>Estado</th><th>Acción</th><th>WhatsApp enviado</th></tr>";
+
+    const q=norm($("searchInput").value);
+    const source=isG ? gest.sort((a,b)=>String(b.sentAt||"").localeCompare(String(a.sentAt||""))) : pend;
+    const matches=source.filter(r=>(!isG || state.filter==="Todos" || statusOf(r)===state.filter)
+      && (r.hay || norm([r.nombre,r.cedula,r.telefono,r.relacion,r.origen].join(" "))).includes(q));
+    const visible=matches.slice(0,state.limit);
+
+    if(!visible.length){
+      const t=source.length ? ["Sin resultados","Prueba con otra búsqueda o filtro."]
+        : isG ? ["Aún no hay gestiones","Cuando marques un mensaje como enviado, el socio aparecerá aquí."]
+        : !SOCIOS.length ? ["La base de socios está vacía","Faltan los datos de los socios en este archivo."]
+        : ["No hay tarjetas pendientes","Todos los socios ya pasaron a Gestiones."];
+      $("clientTable").innerHTML=`<tr><td colspan="8"><div class="empty"><strong>${t[0]}</strong>${t[1]}</div></td></tr>`;
+    }else{
+      $("clientTable").innerHTML=visible.map(r=>row(r,isG)).join("");
+    }
+    const rest=matches.length-visible.length;
+    $("moreBtn").hidden=rest<=0;
+    $("moreBtn").textContent=`Mostrar más (${rest} restantes)`;
+    $("showingCount").textContent=`Mostrando ${visible.length} de ${source.length} registros`;
+  }
+
+  // Enviado (en Pendientes) crea el registro en Gestiones; Entregado solo se marca en Gestiones.
+  function updateG(key,action,checked){
+    const g=state.gestiones[key], now=new Date().toISOString();
+    if(action==="sent"){
+      if(checked){
+        const s=byKey.get(key); if(!s) return;
+        if(!g) state.gestiones[key]={key,nombre:s.nombre,cedula:s.cedula,relacion:s.relacion,origen:s.origen,telefono:s.telefono,sent:true,delivered:false,sentAt:now,deliveredAt:null};
+        notify("Socio movido a Gestiones.");
+      }else if(g && !g.delivered){
+        delete state.gestiones[key]; notify("Socio devuelto a Pendientes.");
+      }
+    }else if(action==="delivered"){
+      if(!g) return;
+      g.delivered=checked; g.deliveredAt=checked?now:null;
+    }
+    saveG(); render();
+  }
+
+  $("clientTable").addEventListener("change",e=>{
+    const i=e.target.closest("input[data-action]"); if(!i) return;
+    updateG(i.dataset.key,i.dataset.action,i.checked);
+  });
+  $("clientTable").addEventListener("click",e=>{
+    const u=e.target.closest('button[data-action="unsend"]');
+    if(u){ updateG(u.dataset.key,"sent",false); return; }
+    const a=e.target.closest('a[data-action="whatsapp"]'); if(!a) return;
+    const s=byKey.get(a.dataset.key), l=s && waLinks(s);
+    if(!l){ e.preventDefault(); notify("El teléfono no es válido para WhatsApp."); return; }
+    a.href=l.app;
+    if(!IS_ANDROID && !IS_IOS){ a.target="_blank"; a.rel="noopener noreferrer"; }
+    if(IS_IOS) setTimeout(()=>{ if(!document.hidden) location.href=l.web; },1500);
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(buildMessage(s.nombre)).catch(()=>{});
+  });
+  document.querySelectorAll(".tab-btn").forEach(b=>b.addEventListener("click",()=>{
+    state.tab=b.dataset.tab; state.filter="Todos"; state.limit=PAGE; render();
+  }));
+  document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{
+    state.filter=b.dataset.filter; state.limit=PAGE; render();
+  }));
+  $("searchInput").addEventListener("input",()=>{
+    clearTimeout(searchTimer); searchTimer=setTimeout(()=>{ state.limit=PAGE; render(); },150);
+  });
+  $("moreBtn").addEventListener("click",()=>{ state.limit+=PAGE; render(); });
+
+  // Reiniciar base (pide contraseña)
+  const modal=$("modal");
+  function closeModal(){ modal.hidden=true; $("resetPass").value=""; $("resetErr").textContent=""; }
+  $("resetBtn").addEventListener("click",()=>{ modal.hidden=false; $("resetPass").focus(); });
+  $("resetCancel").addEventListener("click",closeModal);
+  modal.addEventListener("click",e=>{ if(e.target===modal) closeModal(); });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !modal.hidden) closeModal(); });
+  $("resetForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    if($("resetPass").value.trim().toLowerCase()!==PASSWORD){ $("resetErr").textContent="Contraseña incorrecta."; return; }
+    state.gestiones={}; saveG(); closeModal(); state.limit=PAGE; render();
+    notify("Base reiniciada: todos los socios volvieron a Pendientes.");
+  });
+
+  state.gestiones=loadG();
+  if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+  render();
+})();
+</script>
+</body>
+</html>
