@@ -49,6 +49,10 @@ button,input{font:inherit}
 .filters{display:flex;gap:7px;flex-wrap:wrap}
 .filter{border:1px solid #d0dfd4;background:white;color:#53697d;padding:8px 12px;border-radius:99px;font-size:12px;font-weight:700;cursor:pointer}
 .filter.active{background:#e5f5ec;border-color:#b9dec7;color:var(--green)}
+.tabs{display:flex;gap:8px;margin:0 0 16px;border-bottom:1px solid var(--line)}
+.tab-btn{appearance:none;border:1px solid var(--line);border-bottom:0;background:#edf4ef;color:#526b5b;padding:12px 18px;border-radius:11px 11px 0 0;font-weight:750;font-size:13px;cursor:pointer}
+.tab-btn.active{background:var(--green);border-color:var(--green);color:#fff}
+.tab-btn:focus-visible{outline:3px solid #15965355;outline-offset:2px}
 .table-wrap{overflow:auto}
 table{border-collapse:collapse;width:100%;min-width:1020px}
 thead{background:#f1f7f2}
@@ -90,6 +94,9 @@ tbody tr:hover{background:#f8fcf9}
   .brand p{font-size:11px;line-height:1.35}
   .wrap{margin:14px auto;padding:0 10px calc(24px + env(safe-area-inset-bottom))}
   .intro{gap:9px;margin-bottom:14px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;border:0}
+  .tab-btn{border:1px solid var(--line);border-radius:9px;padding:11px 7px;font-size:11px;min-height:44px}
+  .tab-btn.active{border-color:var(--green)}
   .intro h2{font-size:20px;line-height:1.2}
   .intro p{font-size:12px;line-height:1.45}
   .pill{font-size:10px;padding:6px 9px}
@@ -147,6 +154,11 @@ tbody tr:hover{background:#f8fcf9}
     <span class="pill">GESTIÓN INTERNA</span>
   </section>
 
+  <nav class="tabs" aria-label="Secciones de gestión">
+    <button type="button" class="tab-btn active" data-tab="pendientes" aria-selected="true">Listado TC Pendientes</button>
+    <button type="button" class="tab-btn" data-tab="gestiones" aria-selected="false">Gestiones</button>
+  </nav>
+
   <section class="stats" aria-label="Resumen de clientes">
     <div class="stat"><div class="label">TOTAL DE CLIENTES</div><div class="number" id="totalCount">0</div></div>
     <div class="stat"><div class="label">PENDIENTES</div><div class="number" id="pendingCount">0</div></div>
@@ -179,10 +191,7 @@ tbody tr:hover{background:#f8fcf9}
 
     <div class="table-wrap">
       <table>
-        <thead><tr>
-          <th>Cliente</th><th>Identificación</th><th>Teléfono</th><th>Estado</th>
-          <th>WhatsApp enviado</th><th>Tarjeta entregada</th><th>Acción</th>
-        </tr></thead>
+        <thead id="clientHead"></thead>
         <tbody id="clientTable">
           <tr><td colspan="7"><div class="empty"><strong>Aún no has cargado un archivo</strong>Selecciona el Excel para visualizar la base de clientes.</div></td></tr>
         </tbody>
@@ -203,7 +212,7 @@ tbody tr:hover{background:#f8fcf9}
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const state = { workbook:null, sheetName:null, sheet:null, rows:[], headerRow:-1, columns:{}, fileKey:"", fileName:"", filter:"Todos" };
+  const state = { workbook:null, sheetName:null, sheet:null, rows:[], headerRow:-1, columns:{}, fileKey:"", fileName:"", filter:"Todos", tab:"pendientes" };
   const REQUIRED = {
     cedula:["identificacion titular","identificación titular"],
     nombre:["nombre legal titular"],
@@ -313,35 +322,56 @@ tbody tr:hover{background:#f8fcf9}
     $("pendingCount").textContent=pending;
     $("sentCount").textContent=sent;
     $("deliveredCount").textContent=delivered;
+
+    document.querySelectorAll(".tab-btn").forEach(b=>{
+      const active=b.dataset.tab===state.tab;
+      b.classList.toggle("active",active);
+      b.setAttribute("aria-selected",String(active));
+    });
+
+    const isGestiones=state.tab==="gestiones";
+    $("clientHead").innerHTML=isGestiones
+      ? `<tr><th>Cliente</th><th>Identificación</th><th>Teléfono</th><th>Estado</th><th>Tarjeta entregada</th></tr>`
+      : `<tr><th>Cliente</th><th>Identificación</th><th>Teléfono</th><th>Estado</th><th>WhatsApp enviado</th><th>Tarjeta entregada</th><th>Acción</th></tr>`;
+
     const q=norm($("searchInput").value);
     const visible=state.rows.filter(r=>{
+      const inTab=isGestiones ? r.delivered : !r.delivered;
       const matchesFilter=state.filter==="Todos" || statusOf(r)===state.filter;
       const haystack=norm([r.nombre,r.cedula,r.telefono].join(" "));
-      return matchesFilter && haystack.includes(q);
+      return inTab && matchesFilter && haystack.includes(q);
     });
+
     const body=$("clientTable");
-    if(!state.rows.length){
-      body.innerHTML='<tr><td colspan="7"><div class="empty"><strong>No hay clientes para mostrar</strong>El archivo no contiene filas de clientes.</div></td></tr>';
-    }else if(!visible.length){
-      body.innerHTML='<tr><td colspan="7"><div class="empty"><strong>No se encontraron resultados</strong>Prueba con otro nombre, cédula o filtro.</div></td></tr>';
+    const emptyText=isGestiones
+      ? ["Aún no hay tarjetas entregadas","Cuando marques una tarjeta como entregada, el registro aparecerá aquí."]
+      : ["No hay tarjetas pendientes","Todos los registros están marcados como entregados."];
+    if(!visible.length){
+      body.innerHTML=`<tr><td colspan="${isGestiones?5:7}"><div class="empty"><strong>${emptyText[0]}</strong>${emptyText[1]}</div></td></tr>`;
     }else{
       body.innerHTML=visible.map(r=>{
         const status=statusOf(r);
         const cls=status==="Entregado"?"delivered":status==="WhatsApp Enviado"?"sent":"pending";
         const phoneDigits=phoneForWhatsApp(r.telefono);
         const waDisabled=!phoneDigits;
-        return `<tr>
+        const commonCells=`
           <td data-label="Cliente"><div class="name">${escapeHTML(r.nombre||"Sin nombre")}</div><div class="sub">Fila ${r.rowIndex+1} del Excel</div></td>
           <td class="cedula" data-label="Identificación">${escapeHTML(r.cedula||"—")}</td>
           <td class="phone" data-label="Teléfono">${escapeHTML(r.telefono||"—")}</td>
-          <td data-label="Estado"><span class="status ${cls}">${status}</span></td>
+          <td data-label="Estado"><span class="status ${cls}">${status}</span></td>`;
+        const deliveryCell=`<td class="checkcell" data-label="Tarjeta entregada"><label class="checkline delivery"><input type="checkbox" data-action="delivered" data-row="${r.rowIndex}" ${r.delivered?"checked":""}> Entregado</label></td>`;
+        if(isGestiones){
+          return `<tr>${commonCells}${deliveryCell}</tr>`;
+        }
+        return `<tr>
+          ${commonCells}
           <td class="checkcell" data-label="WhatsApp enviado"><label class="checkline"><input type="checkbox" data-action="sent" data-row="${r.rowIndex}" ${r.sent?"checked":""} ${r.delivered?"disabled":""}> Enviado</label></td>
-          <td class="checkcell" data-label="Tarjeta entregada"><label class="checkline delivery"><input type="checkbox" data-action="delivered" data-row="${r.rowIndex}" ${r.delivered?"checked":""}> Entregado</label></td>
+          ${deliveryCell}
           <td data-label="Acción"><button class="btn btn-wa" data-action="whatsapp" data-row="${r.rowIndex}" ${waDisabled?"disabled":""} title="${waDisabled?"Número no válido para WhatsApp":"Abrir WhatsApp con mensaje preparado"}"><span aria-hidden="true">☏</span> Enviar mensaje</button></td>
         </tr>`;
       }).join("");
     }
-    $("showingCount").textContent=`Mostrando ${visible.length} de ${total} registros`;
+    $("showingCount").textContent=`Mostrando ${visible.length} de ${isGestiones?delivered:total-delivered} registros`;
     document.querySelectorAll(".filter").forEach(b=>b.classList.toggle("active",b.dataset.filter===state.filter));
   }
   function updateRow(rowIndex,action,checked){
@@ -406,6 +436,11 @@ tbody tr:hover{background:#f8fcf9}
   $("exportBtn").addEventListener("click",exportWorkbook);
   $("searchInput").addEventListener("input",render);
   document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{state.filter=b.dataset.filter;render();}));
+  document.querySelectorAll(".tab-btn").forEach(b=>b.addEventListener("click",()=>{
+    state.tab=b.dataset.tab;
+    state.filter="Todos";
+    render();
+  }));
   $("clientTable").addEventListener("change",e=>{
     const input=e.target.closest('input[data-action]');if(!input)return;
     updateRow(Number(input.dataset.row),input.dataset.action,input.checked);
